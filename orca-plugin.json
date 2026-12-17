@@ -3,7 +3,7 @@
   "id": "agent-team",
   "name": "Agent Team",
   "description": "跟踪 Codex、Antigravity、ZCode、Claude Code 和 DeepSeek Harness（DSH）的会话进度。点宠物回对话，点名牌看任务列表。",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "engines": {
     "orca": ">=1.4.300"
   },
@@ -106,5 +106,6 @@
     {
       "kind": "notifications:show"
     }
-  ]
+  ],
+  "publisher": "seawaylee"
 }
