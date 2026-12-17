@@ -13,7 +13,8 @@ enum Verify {
         precondition(Motion.choose(state:"unknown", age:1, idle:100, hello:false) == .quiet)
         let size = Atlas.pixels
         var count = 0, clipped = 0
-        for id in 0..<4 {
+        precondition(Atlas.models.map(\.fromRight).sorted() == Array(Atlas.models.indices))
+        for id in Atlas.models.indices {
             for action in Motion.allCases {
                 try autoreleasepool {
                     let atlas = try Atlas(folder:dir, pet:id, motion:action)
@@ -34,6 +35,14 @@ enum Verify {
                         }
                         if edge > 110 { cuts += 1 }
                         precondition(covered > size*size/6)
+                        // The figure sits above the NSView drawing the task count at (91,15) pt.
+                        if Atlas.models[id].name == "DSH" {
+                            for y in 16..<44 {
+                                for x in 168..<196 {
+                                    precondition(alpha(x,y) == 0, "DSH covers badge in \(action) frame \(i)")
+                                }
+                            }
+                        }
                         if memcmp(bytes,frame,Atlas.stride) != 0 {changing=true}
                         count+=1
                     }

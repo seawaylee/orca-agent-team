@@ -74,7 +74,7 @@ test('后台重新排序和心跳不能触发重复完成提醒',()=>{
 })
 
 async function host(t) {
-  const events={},commands={},calls=[],saved={positions:[[71,200],[],[4,90],[]]},updates=[],options={}
+  const events={},commands={},handlers={},calls=[],saved={positions:[[71,200],[],[4,90],[]]},updates=[],options={}
   let alive=0,pipe,onSetting,active='other'
   t.mock.method(cp,'spawn',()=>{
     alive++
@@ -94,7 +94,7 @@ async function host(t) {
     {agent:'zcode',state:'blocked',stateStartedAt:now,terminalId:'term1',title:'工作流'},
     {agent:'claude',state:'done',stateStartedAt:now-900000,terminalId:'term2',title:'清理'}]
   const orca={
-    panels:{handle:()=>{}},
+    panels:{handle:(k,f)=>handlers[k]=f},
     events:{on:(k,f)=>events[k]=f},commands:{register:(k,f)=>commands[k]=f},
     settings:{get:async()=>options,set:async(k,v)=>{options[k]=v;await onSetting({key:k})},onDidChange:f=>onSetting=f},
     storage:{get:k=>saved[k],set:async(k,v)=>{saved[k]=v}},
@@ -108,9 +108,45 @@ async function host(t) {
     }}
   }
   await start(orca,async()=>chats)
-  return {updates,commands,saved,calls,agents,events,chats,send:s=>pipe.emit('data',Buffer.from(s+'\n')),alive:()=>alive,
+  return {updates,commands,saved,calls,agents,events,chats,handlers,send:s=>pipe.emit('data',Buffer.from(s+'\n')),alive:()=>alive,
     last:()=>updates.filter(x=>x.items).at(-1)}
 }
+
+test('DSH 聊天和终端各自跳转，等待和完成提醒跟随对应会话',async t=>{
+  const h=await host(t)
+  const agent={agent:'DeepSeek Harness',state:'waiting',stateStartedAt:now,sessionId:'native',terminalId:null}
+  const tab={...chat('D','蓝鲸任务','waiting'),agent:'dsh'}
+  h.agents.push(agent,{agent:'dsh',state:'working',stateStartedAt:now,terminalId:'term-dsh',title:'命令行'})
+  h.chats.push(tab)
+  h.events['agent.status.changed']({paneKey:tab.paneKey,sessionId:agent.sessionId})
+  await wait(315)
+  const tasks=()=>h.last().items.filter(i=>i.who===4)
+  const [waiting,working]=tasks()
+  assert.equal(waiting.title,tab.title)
+  assert.equal(waiting.pending,true)
+  assert.equal(working.title,'命令行')
+  assert.deepEqual(h.handlers['team.status']().tasks.filter(i=>i.agent==='DSH').map(i=>i.route),['chat','terminal'])
+  h.send('open '+working.id+' '+working.stamp)
+  await wait(10)
+  assert.deepEqual(h.calls[0],['terminal.focus',{terminalId:'term-dsh'}])
+  assert.equal(tasks()[0].pending,true)
+  h.send('open '+waiting.id+' '+waiting.stamp)
+  await wait(10)
+  const {focus}=h.updates.at(-1)
+  assert.equal(focus.title,tab.title)
+  h.send('focused '+focus.ref+' ok')
+  await wait(10)
+  assert.equal(tasks().find(i=>i.id===waiting.id).pending,false)
+  agent.state=tab.state='done'
+  agent.stateStartedAt=Date.now()
+  h.events['agent.status.changed']({paneKey:tab.paneKey,sessionId:agent.sessionId,
+    mainAgent:{stateStartedAt:agent.stateStartedAt,outcome:'success'}})
+  await wait(315)
+  const done=tasks().find(i=>i.id===waiting.id)
+  assert.equal(done.outcome,'success')
+  assert.equal(done.pending,true)
+  assert.equal(h.last().completed,1)
+})
 
 test('终端直达，聊天验证成功才已读，不误清状态变化以后的新提醒',async t=>{
   const h=await host(t)
@@ -151,12 +187,14 @@ test('默认一只，拖动跨形态记忆，切换模式与重新排队不覆�
   send('mode')
   await wait(10)
   assert.equal(last().solo,false)
-  assert.deepEqual(last().positions[2],[4,90])
+  assert.deepEqual(last().positions,[[71,200],[],[4,90],[],[]])
   send('move 2 21 45')
-  assert.deepEqual(saved.positions[2],[21,45])
+  send('move 4 -106.5 70')
+  send('move 5 90 90')
+  assert.deepEqual(saved.positions,[[71,200],[],[21,45],[],[-106.5,70]])
   send('reset')
   await wait(10)
-  assert.deepEqual(last().positions,[[],[],[],[]])
+  assert.deepEqual(last().positions,[[],[],[],[],[]])
   send('labels')
   send('mode')
   await wait(10)

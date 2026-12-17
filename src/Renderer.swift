@@ -41,8 +41,16 @@ final class Renderer {
 
     // Called in a separate, short-lived process once per version of the models.
     static func bake(shader: String, into folder: URL) throws {
+        let ready = folder.appendingPathComponent("ready")
+        if FileManager.default.fileExists(atPath: ready.path),
+           Atlas.models.indices.allSatisfy({ pet in
+               Motion.allCases.allSatisfy { motion in
+                   let url = motion.path(in: folder, pet: pet)
+                   return (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 > 0
+               }
+           }) { return }
         let renderer = try Renderer(path: shader, size: Atlas.pixels)
-        for pet in 0..<4 {
+        for pet in Atlas.models.indices {
             for motion in Motion.allCases {
                 try autoreleasepool {
                     let destination = motion.path(in: folder, pet: pet)
@@ -57,5 +65,6 @@ final class Renderer {
                 }
             }
         }
+        try Data().write(to: ready, options: .atomic)
     }
 }

@@ -4,6 +4,7 @@
 using namespace metal;
 
 enum Action { Idle, Typing, Calling, Cheer, Sleep, Hello, Quiet };
+constant uint Whale = 4;
 enum Pigment {
     Ink, Joint, Silver, Pearl, Chalk, Ocean, Sky, Ice, Glass, Aqua, Mint,
     Grape, Lilac, Berry, Peach, Mango, Honey, Tangerine, Ginger, Biscuit, Forest,
@@ -29,7 +30,7 @@ Pose animate(constant Uniforms &u) {
     float f = u.phase, t = f*tau;
     a.t = t;
     a.beat = sin(t);
-    a.lift = u.who==1 ? .075+.061*sin(t) : 0;
+    a.lift = u.who==Whale ? .174+.058*sin(t) : u.who==1 ? .075+.061*sin(t) : 0;
     a.chest = .033*sin(t);
     a.tilt = .055*cos(t);
     a.yaw = (u.who%2==0 ? .22 : -.22)+.085*sin(t);
@@ -65,7 +66,7 @@ Pose animate(constant Uniforms &u) {
         case Cheer: {
             float j = saturate((f-.18)/.51);
             a.hop = 4.*j*(1.-j);
-            a.lift += (u.who==1?.130:.238)*a.hop;
+            a.lift += (u.who==1 || u.who==Whale ? .130:.238)*a.hop;
             a.chest = .025*a.hop-.097*(pulse(f-.115,.11)+pulse(f-.742,.10));
             a.pitch -= .095*a.hop;
             a.tilt = -.11*sin(t);
@@ -205,6 +206,25 @@ void ears(thread Hit &h,float3 p,Pose a,bool fox) {
     float3 inner=e-float3(0,.073,.183);
     add(h,taper(inner,len-.105,.219,.045)*.76,fox?Peach:Pink);
 }
+// The moving eyelids and glass highlights follow each head.
+void eyesAt(thread Hit &h,float3 p,Pose a,float3 center,int iris) {
+    float3 eyes=side(p-float3(a.look*.37,0,0),center.x,center.y,center.z);
+    eyes.xz=turn(eyes.xz,.318);
+    float openness=1.-a.blink;
+    if (a.action==Cheer || a.action==Sleep || openness<.15) {
+        eyes.y-=(a.action==Cheer?1.:-.8)*(.047-3.85*sq(eyes.x));
+        add(h,box(eyes,float3(.13,.025,.044),.024)*.68,Ink);
+    } else {
+        float ht=mix(.036,.17,openness);
+        add(h,oval(eyes,float3(.139,ht,.072)),Ink);
+        add(h,oval(eyes-float3(0,-.016,.025),float3(.119,.85*ht,.058)),iris);
+        add(h,oval(eyes-float3(0,.009,.05),float3(.10,.837*ht,.046)),Pupil);
+        if (openness>.68) {
+            add(h,ball(eyes-float3(p.x<0?.025:-.027,.063,.091),.041),Shine);
+            add(h,ball(eyes-float3(p.x<0?-.040:.040,-.031,.091),.016),Shine);
+        }
+    }
+}
 void animal(thread Hit &h,float3 p,Pose a,bool fox) {
     ears(h,p,a,fox);
     float3 q=symmetrical(p);
@@ -229,23 +249,7 @@ void animal(thread Hit &h,float3 p,Pose a,bool fox) {
     float3 lip=side(p,.065,-.223,.732);
     lip.y-=5.8*sq(lip.x);
     add(h,box(lip,float3(.067,.016,.018),.015)*.79,Ink);
-    // Large dark glass eyes; the moving eyelids and highlights follow the head.
-    float3 eyes=side(p-float3(a.look*.37,0,0),.342,.001,.628);
-    eyes.xz=turn(eyes.xz,.318);
-    float openness=1.-a.blink;
-    if (a.action==Cheer || a.action==Sleep || openness<.15) {
-        eyes.y-=(a.action==Cheer?1.:-.8)*(.047-3.85*sq(eyes.x));
-        add(h,box(eyes,float3(.13,.025,.044),.024)*.68,Ink);
-    } else {
-        float ht=mix(.036,.17,openness);
-        add(h,oval(eyes,float3(.139,ht,.072)),Ink);
-        add(h,oval(eyes-float3(0,-.016,.025),float3(.119,.85*ht,.058)),fox?Berry:Amber);
-        add(h,oval(eyes-float3(0,.009,.05),float3(.10,.837*ht,.046)),Pupil);
-        if (openness>.68) {
-            add(h,ball(eyes-float3(p.x<0?.025:-.027,.063,.091),.041),Shine);
-            add(h,ball(eyes-float3(p.x<0?-.040:.040,-.031,.091),.016),Shine);
-        }
-    }
+    eyesAt(h,p,a,float3(.342,.001,.628),fox?Berry:Amber);
     float3 brow=side(p,.354,.245,.588);
     brow.xy=turn(brow.xy,a.action==Calling?.42:-.04);
     add(h,oval(brow,float3(.069,.031,.028)),fox?Biscuit:Grape);
@@ -359,11 +363,16 @@ void arms(thread Hit &h,float3 p,Pose a) {
         add(h,oval(p-hand,float3(.168,.167,.168)),glove);
         add(h,ball(p-hand-float3(-s*.125,.04,.043),.073),glove);
     }
+}
+
+void props(thread Hit &h,float3 p,Pose a) {
+    uint id=a.who;
     if (a.action==Typing) {
         float3 k=p-float3(0,.337,.76);
         k.yz=turn(k.yz,-.33);
         add(h,box(k,float3(.769,.072,.274),.058),Joint);
-        add(h,box(k+float3(0,.012,0),float3(.762,.052,.28),.048),id==0?Sky:id==1?Mint:id==2?Lilac:Mango);
+        int trim=id==0?Sky:(id==1 || id==Whale)?Mint:id==2?Lilac:Mango;
+        add(h,box(k+float3(0,.012,0),float3(.762,.052,.28),.048),trim);
         if(abs(k.x)<.724&&abs(k.z)<.237){
             float2 key=round(k.xz/float2(.13,.15));
             float3 u=k-float3(key.x*.13,.088,key.y*.15);
@@ -372,6 +381,7 @@ void arms(thread Hit &h,float3 p,Pose a) {
             add(h,box(u,float3(.055,.037,.058),.018),abs(key.x)==5?Mango:(sin(key.x+a.t*3.0)>.4?Ice:Silver));
         }
     } else if(a.action==Idle){
+        if(id==Whale) p-=float3(0,0,.206-.125*a.sip);
         float3 mug=p-float3(0,.632+a.chest+.422*a.sip,.699+.32*a.sip);
         mug.yz=turn(mug.yz,-.43*a.sip);
         add(h,pill(mug,.204,.195,.047),id==1?Lagoon:Chalk);
@@ -382,15 +392,108 @@ void arms(thread Hit &h,float3 p,Pose a) {
     }
 }
 
+// DSH floats above the desk. The tail follows the body with a delayed beat.
+void whaleTail(thread Hit &h,float3 p,Pose a) {
+    float3 root=float3(-.47,.98,-.27), bend=float3(-.859,.762,-.30);
+    float3 tip=float3(-1.077+.031*a.wag,1.283+.095*a.beat,-.32);
+    float3 mid=mix(bend,tip,.45)-float3(.105,.097,0);
+    float stem=blend(capsule(p,root,bend,.211),capsule(p,bend,mid,.137),.16);
+    stem=blend(stem,capsule(p,mid,tip,.087),.134);
+    float3 fin=p-tip;
+    fin.xy=turn(fin.xy,-.406+.146*a.wag);
+    fin.x=abs(fin.x);
+    fin.xy=turn(fin.xy,-.605);
+    fin.y-=1.34*sq(fin.x-.105);
+    float fluke=oval(fin-float3(.17,0,0),float3(.24,.135,.119));
+    add(h,blend(stem,fluke,.072),fin.x>.258+2.15*sq(fin.y) ? Sky:Ocean);
+}
+
+// A flattened paddle between the shoulder and a moving tip. A broad edge rests on the keys.
+void flippers(thread Hit &h,float3 p,Pose a) {
+    for(int i=-1;i<=1;i+=2) {
+        float s=float(i);
+        float3 root=float3(.729*s,.978+a.chest,.449);
+        float3 tip=float3(1.054*s,.664+.071*a.wag,.407);
+        if(a.action==Typing) {
+            float press=i<0?a.paws.x:a.paws.y;
+            tip=float3(s*(.306+.082*cos(3.*a.t+s)),.533+.165*press,.876);
+        } else if(a.action==Idle) {
+            tip=float3(s*.218,.613+a.chest+.395*a.sip,.921+.173*a.sip);
+        } else if(a.action==Cheer) {
+            tip=float3(1.244*s,1.32+.275*a.hop+.059*a.wag,.554);
+        } else if((a.action==Calling || a.action==Hello) && i>0) {
+            tip=float3(1.17+.116*a.paws.y,1.57-.114*a.paws.y,.462);
+        } else if(a.action==Sleep) {
+            tip=float3(.202*s,.612,.821);
+        }
+        float3 axis=normalize(tip-root);
+        float3 across=normalize(cross(axis,float3(0,0,1)));
+        float3 q=p-(root+tip)*.5;
+        float3 v=float3(dot(q,axis),dot(q,across),dot(q,cross(axis,across)));
+        add(h,oval(v,float3(.5*length(tip-root)+.115,.152,.142)),Sky);
+    }
+}
+
+void whale(thread Hit &h,float3 p,Pose a) {
+    whaleTail(h,p,a);
+    flippers(h,p,a);
+    props(h,p,a);
+    float3 q=p-float3(.051,1.201+a.chest,.042);
+    q.xy=turn(q.xy,-a.tilt);
+    q.xz=turn(q.xz,.36*a.yaw);
+    q.yz=turn(q.yz,-a.pitch);
+    float3 cheek=side(q,.602,-.079,.65);
+    cheek.xz=turn(cheek.xz,.57);
+    float seam=-.048+.118*sq(q.x)-.128*exp(-sq((abs(q.x)-.414)/.243));
+    int coat=q.y<seam ? Ice:Ocean;
+    if(q.z>.39 && q.y<-.338-.34*sq(q.x) && abs(q.x)<.45) {
+        float pleat=q.x*(1.-.50*sq(q.y));
+        if(abs(pleat-round(pleat/.286)*.286)<.012)coat=Silver;
+    }
+    add(h,oval(q,float3(.98,.864,.838)),coat);
+    eyesAt(h,q,a,float3(.387,.108,.762),Aqua);
+    float3 brow=side(q,.398,.355,.675);
+    brow.xy=turn(brow.xy,a.action==Calling?.42:-.12);
+    brow.xz=turn(brow.xz,.387);
+    add(h,oval(brow,float3(.074,.034,.029)),Ice);
+    add(h,oval(cheek,float3(.111,.048,.037)),Pink);
+    float3 lip=q-float3(0,-.149,.827);
+    lip.z+=.42*sq(lip.x);
+    if(a.action==Calling) {
+        add(h,oval(lip,float3(.072,.079,.026)),Ink);
+    } else {
+        lip.y-=2.42*sq(lip.x);
+        add(h,box(lip,float3(.139,.024,.029),.023)*.81,Ink);
+    }
+    // Three drops arch out of the blowhole. They settle down when the whale sleeps.
+    float3 spray=q-float3(0,.821,-.084);
+    float rise=a.action==Sleep?.07:.211+.044*a.wag+.036*a.hop;
+    float3 jet=spray;
+    jet.xy=turn(jet.xy,.16*a.beat);
+    add(h,taper(jet,rise,.037,.085),Aqua);
+    float3 drop=symmetrical(spray);
+    drop.xy=turn(drop.xy,.948+.11*a.wag);
+    add(h,taper(drop,rise+.049,.029,.079),Sky);
+    if(a.action!=Sleep) {
+        add(h,ball(jet-float3(0,rise+.175,0),.055),CyanLED);
+        add(h,ball(drop-float3(.057,rise+.215,0),.043),Aqua);
+    }
+}
+
 Hit scene(float3 world,thread const Pose &a){
     float3 p=world;
     p.y-=a.lift;
     p.xz=turn(p.xz,.64*a.yaw);
     Hit h=Hit(8,0);
+    if(a.who==Whale) {
+        whale(h,p,a);
+        return h;
+    }
     if (p.y<2.14){
         outfit(h,p,a);
         if(a.who>=2) tail(h,p,a);
         arms(h,p,a);
+        props(h,p,a);
     } else h.x=p.y-1.45;
     if(p.y>.27){
         float3 q=p-float3(0,1.53+a.chest+(a.who==1?.151:0),.041);
@@ -476,7 +579,8 @@ float seg(float2 p,float2 v,float2 w) {
     return length((p-v)-d*saturate(dot(p-v,d)/dot(d,d)));
 }
 float4 marker(float2 p,thread const Pose &a) {
-    float2 q=p-float2(1.197,-1.022+.048*a.beat);
+    // Leave the top-right task count visible. The whale has space above its tail.
+    float2 q=p-float2(a.who==Whale ? -1.173:1.197,-1.022+.048*a.beat);
     if(a.action==Calling) {
         q=turn(q,-.158);
         float d=length(q);
@@ -495,7 +599,7 @@ float4 marker(float2 p,thread const Pose &a) {
             if(d<.043)return float4(d<.026?float3(.99,1.,1.):float3(.34,.365,.676),1.);
         }
     } else if(a.action==Cheer) {
-        q.x=abs(p.x)-1.188;
+        if(a.who!=Whale)q.x=abs(p.x)-1.188;
         float d=min(spark(q,.151+.05*a.wag),spark(q.yx+float2(-.34,-.116),.087-.036*a.wag));
         if(d<0)return float4(1.,.74,.097,1.);
     }

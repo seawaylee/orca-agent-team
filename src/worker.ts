@@ -29,7 +29,7 @@ export async function start(orca:OrcaWorkerApi, getChats:()=>Promise<Chat[]>) {
   let hidden=await orca.storage.get('hidden')===true
   let hoverOnly=await orca.storage.get('hoverOnly')===true
   const saved=await orca.storage.get('positions')
-  let positions=[0,1,2,3].map(i=>point(Array.isArray(saved)?saved[i]:null))
+  let positions=names.map((_,i)=>point(Array.isArray(saved)?saved[i]:null))
   let soloPosition=point(await orca.storage.get('soloPosition'))
   let child:ReturnType<typeof spawn>|undefined
   let stopped=false, busy=false, queued=false, opening=false
@@ -151,9 +151,9 @@ export async function start(orca:OrcaWorkerApi, getChats:()=>Promise<Chat[]>) {
     await sync()
   }
   async function reset() {
-    // Solo and four-pet layouts are independent. Reflow only the visible layout.
+    // Solo and multi-pet layouts are independent. Reflow only the visible layout.
     if(settings.singlePet===false){
-      positions=[[],[],[],[]]
+      positions=names.map(()=>[])
       await orca.storage.set('positions',positions)
     }else{
       soloPosition=[46,116]
@@ -235,7 +235,7 @@ export async function start(orca:OrcaWorkerApi, getChats:()=>Promise<Chat[]>) {
       await orca.settings.set(name,settings[name]===false)
       return
     }
-    if(action==='move' && /^(0|1|2|3|solo)$/.test(key)){
+    if(action==='move' && (key==='solo' || (/^\d+$/.test(key) && Number(key)<names.length))){
       const pos=point([Number(x),Number(y)])
       if(!pos.length)return
       if(key==='solo'){soloPosition=pos;await orca.storage.set('soloPosition',pos)}

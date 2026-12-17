@@ -1,7 +1,15 @@
 import { createHash } from 'node:crypto'
 
-export const roster = ['codex', 'antigravity', 'zcode', 'claude']
-export const names = ['Codex', 'Antigravity', 'ZCode', 'Claude Code']
+// Slots are persisted in the inbox and positions. Append in Atlas.models order.
+const agents = [
+  ['codex', 'Codex'],
+  ['antigravity', 'Antigravity'],
+  ['zcode', 'ZCode'],
+  ['claude', 'Claude Code'],
+  ['dsh', 'DSH'],
+]
+export const roster = agents.map(([id])=>id)
+export const names = agents.map(([,name])=>name)
 export type State = 'working' | 'blocked' | 'waiting' | 'done'
 export type Chat = {
   worktreeId: string, orcaSessionId: string, paneKey: string, title: string, agent: string,
@@ -19,7 +27,10 @@ export type Item = {
 }
 export function index(agent: string) {
   const id = agent.toLowerCase().replace(/[^a-z]/g, '')
-  return roster.findIndex(name => id.includes(name))
+  // A substring match for "dsh" would also pick up CloudShell and Redshift.
+  return roster.findIndex(name => name==='dsh'
+    ? id==='deepseekharness' || /(^|[^a-z0-9])dsh($|[^a-z0-9])/i.test(agent)
+    : id.includes(name))
 }
 export function waiting(state: State) {return state === 'waiting' || state === 'blocked'}
 export function clean(text: string) {

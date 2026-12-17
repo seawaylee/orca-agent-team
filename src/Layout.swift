@@ -6,15 +6,22 @@ enum Layout {
     static func offset(host: NSRect, pet: NSRect) -> [Double] {
         [Double(host.maxX - pet.maxX), Double(pet.minY - host.minY)]
     }
-    static func origin(host: NSRect, slot: Int, offset: [Double], size: CGSize, screens: [NSRect]) -> NSPoint {
-        let moved = offset.count == 2
-        let step = min(size.width, (host.width - size.width) / 3)
-        let dx = moved ? CGFloat(offset[0]) : min(46, host.width - size.width - 3 * step) + CGFloat(3 - slot) * step
-        var point = NSPoint(x: host.maxX - size.width - dx, y: host.minY + (moved ? CGFloat(offset[1]) : 116))
-        if !moved {
-            point.x = max(host.minX, min(host.maxX - size.width, point.x))
-            point.y = max(host.minY + 26, min(host.maxY - size.height - 38, point.y))
+    static func origin(host: NSRect, fromRight: Int, count: Int, offset: [Double], size: CGSize, screens: [NSRect]) -> NSPoint {
+        if offset.count == 2 {
+            let point = NSPoint(x: host.maxX - size.width - offset[0], y: host.minY + offset[1])
+            return settle(NSRect(origin: point, size: size), screens)
         }
+        // Wrap undragged pets in narrow windows. Only tighten spacing if both dimensions are short.
+        let capacity = min(count, max(1, Int(host.width / size.width)))
+        let rows = (count + capacity - 1) / capacity
+        let fits = CGFloat(rows) * size.height + 64 <= host.height
+        let columns = fits ? capacity : count
+        let span = max(0, host.width - size.width)
+        let step = min(size.width, span / CGFloat(max(1, columns - 1)))
+        let right = min(46, span - CGFloat(columns - 1) * step)
+        let bottom = max(26, min(116, host.height - CGFloat(fits ? rows : 1) * size.height - 38))
+        let point = NSPoint(x: host.maxX - size.width - right - CGFloat(fromRight % columns) * step,
+                            y: host.minY + bottom + CGFloat(fromRight / columns) * size.height)
         return settle(NSRect(origin: point, size: size), screens)
     }
     // 夹进重叠最多（都不重叠时离得最近）的那块屏的可用区域，宠物不会被拖丢。

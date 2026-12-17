@@ -1,8 +1,8 @@
 import Foundation
 @main enum RotationCheck {
     static func main() {
-        func row(_ id:Int,_ who:Int,_ state:String="working",_ pending:Bool=false)->Task {
-            Task(id:id,stamp:"1",who:who,title:"",project:"test",state:state,since:0,
+        func row(_ id:Int,_ who:Int,_ state:String="working",_ pending:Bool=false,_ stamp:String="1")->Task {
+            Task(id:id,stamp:stamp,who:who,title:"",project:"test",state:state,since:0,
                  pending:pending,signal:1,snoozed:false,outcome:"")
         }
         var r=Rotation()
@@ -37,6 +37,14 @@ import Foundation
         next(67,[row(2,0,"done",true)]+[work[0]],1)
         next(73,[row(2,0,"done",true),work[0]],1)
         next(85,[row(2,0,"done",true),work[0]],1)
+        r=Rotation()
+        let withDSH=[row(1,0),row(2,0),row(3,4)]
+        next(0,withDSH,1)
+        next(6,withDSH,3)
+        next(12,withDSH,2)
+        next(13,[row(3,4,"blocked",true),work[0]],3)
+        next(21,[row(3,4,"done",true,"2"),work[0]],3)
+        next(29,[row(3,4,"done",true,"2"),work[0]],1)
         print("rotation: OK")
     }
 }

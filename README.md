@@ -2,7 +2,7 @@
 
 ![hero](assets/hero.png)
 
-Transparent floating pets live on your macOS desktop, attached to the corner of your [Orca](https://orca.stably.ai) window. They watch your coding-agent sessions — **Codex, Antigravity, ZCode, Claude Code** — act out what each session is doing, and tap you when something needs a human.
+Transparent floating pets live on your macOS desktop, attached to the corner of your [Orca](https://orca.stably.ai) window. They watch your coding-agent sessions — **Codex, Antigravity, ZCode, Claude Code and DeepSeek Harness (DSH)** — act out what each session is doing, and tap you when something needs a human.
 
 No extra window to babysit: if the pets are quiet, your agents are fine.
 
@@ -10,7 +10,7 @@ No extra window to babysit: if the pets are quiet, your agents are fine.
 
 **All-in-one (solo) pet — default.** One pet stands in for every session. It changes role every few seconds (configurable, default 6s), and its name plate always says which session it currently represents. Hovering your mouse nearby pauses the rotation so you can read the plate. The cheapest way to keep an eye on a busy multi-agent workspace.
 
-**Harness team mode.** Turn off *single pet* in the settings (or from the pet's menu) and the full team shows up — one pet per harness, each playing out its own session state side by side:
+**Harness team mode.** Turn off *single pet* in the settings (or from the pet's menu) and the full team shows up — one pet per harness (robot, astronaut, cat, fox… and a whale for DSH), each playing out its own session state side by side; the row wraps automatically on narrow windows:
 
 ![team strip](assets/team-strip.png)
 
@@ -31,9 +31,9 @@ Each character has seven motions, chosen from the live session state:
 
 Animations are 3D-rendered once with Metal into sprite atlases (LZFSE-packed) and played back with Core Animation — the resident process never touches the GPU for rendering, and only the currently playing motion is kept in memory.
 
-| | | | |
-|---|---|---|---|
-| ![typing](assets/pet-typing.gif) | ![calling](assets/pet-calling.gif) | ![cheer](assets/pet-cheer.gif) | ![hello](assets/pet-hello.gif) |
+| | | | | |
+|---|---|---|---|---|
+| ![typing](assets/pet-typing.gif) | ![calling](assets/pet-calling.gif) | ![cheer](assets/pet-cheer.gif) | ![hello](assets/pet-hello.gif) | ![whale](assets/pet-whale.gif) |
 
 ## The task list
 
@@ -89,7 +89,7 @@ Click the **Team** item in Orca's status bar to show the pets. First run compile
 
 | Key | Default | Meaning |
 |---|---|---|
-| `singlePet` | `true` | one rotating pet; `false` = full team, one pet per harness |
+| `singlePet` | `true` | one rotating pet; `false` = full team (five pets), one per harness |
 | `rotationSeconds` | `6` | solo-mode rotation interval (3–60s), pauses on mouse proximity |
 | `backgroundAlerts` | `true` | desktop notifications when you leave Orca |
 | `stayVisible` | `true` | keep pets visible when switching to other apps |
@@ -111,7 +111,7 @@ Note: the menu/UI strings are Chinese for now — localization is on the roadmap
 
 ## 中文说明
 
-透明桌面宠物，挂在 Orca 窗口角上，盯 Codex / Antigravity / ZCode / Claude Code 四家会话：打字=干活、举旗呼叫=等你回复、欢呼=刚跑完、睡着=闲置久了解。**两种形态**：默认「多合一」——单只宠物在活跃会话间轮换（鼠标靠近暂停，名牌显示当前代表谁）；关掉设置里的「只显示一只宠物」即「harness team」——四只各盯一家。点宠物跳回对应对话（含原生聊天会话），点名牌/数字/右键出任务列表（等你确认、新结果、进行中、账号额度、盯住/稍后提醒/标记已看），可拖出 Orca 窗口外、只按屏幕收边，后台时发桌面通知（只含项目/角色/状态，不含消息内容），额度按账号去重、5 小时/7 天窗口低量提醒。动画为 Metal 离线烘焙的精灵图集，常驻进程不占 GPU。
+透明桌面宠物，挂在 Orca 窗口角上，盯 Codex / Antigravity / ZCode / Claude Code / DSH（DeepSeek Harness，蓝鲸造型）五家会话：打字=干活、举旗呼叫=等你回复、欢呼=刚跑完、睡着=闲置久了解。**两种形态**：默认「多合一」——单只宠物在活跃会话间轮换（鼠标靠近暂停，名牌显示当前代表谁）；关掉设置里的「只显示一只宠物」即「harness team」——五只各盯一家（窄窗口自动换行排布）。点宠物跳回对应对话（含原生聊天会话），点名牌/数字/右键出任务列表（等你确认、新结果、进行中、账号额度、盯住/稍后提醒/标记已看），可拖出 Orca 窗口外、只按屏幕收边，后台时发桌面通知（只含项目/角色/状态，不含消息内容），额度按账号去重、5 小时/7 天窗口低量提醒。动画为 Metal 离线烘焙的精灵图集，常驻进程不占 GPU。
 
 ## License
 

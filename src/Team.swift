@@ -8,7 +8,7 @@ func emit(_ message: String) {
     }
     FileHandle.standardOutput.write(Data((message + "\n").utf8))
 }
-let names = ["Codex", "Antigravity", "ZCode", "Claude Code"]
+let names = Atlas.models.map(\.name)
 func paint(_ value: Int) -> NSColor {
     NSColor(srgbRed: CGFloat(value >> 16)/255, green: CGFloat((value >> 8)&255)/255,
             blue: CGFloat(value&255)/255, alpha: 1)
@@ -98,7 +98,9 @@ final class Pet: NSView {
     }
     func place() {
         guard !host.isEmpty, start == nil else {return}
-        let point=Layout.origin(host:host,slot:slot,offset:offset,size:CGSize(width:width,height:height),screens:Layout.screens)
+        let point=Layout.origin(host:host,fromRight:solo ? 0 : Atlas.models[slot].fromRight,
+                                count:solo ? 1 : names.count,offset:offset,
+                                size:CGSize(width:width,height:height),screens:Layout.screens)
         if window?.frame.origin != point {window?.setFrameOrigin(point)}
     }
     override func mouseDown(with event: NSEvent) {
@@ -366,7 +368,7 @@ final class Pet: NSView {
         loop.calculationMode = .discrete
         loop.duration = Double(motion.frames) / motion.fps
         if motion != .cheer && motion != .hello {
-            loop.timeOffset = Double([0, 9, 19, 28][index] % motion.frames) / motion.fps
+            loop.timeOffset = Double(Atlas.models[index].phase % motion.frames) / motion.fps
         }
         loop.repeatCount = .infinity
         figure.add(loop,forKey:"motion")
@@ -434,12 +436,11 @@ final class Pet: NSView {
 }
 
 var windows=[NSPanel]()
-func currentHost() -> NSRect? {
-    guard let front=NSWorkspace.shared.frontmostApplication,
-          front.bundleIdentifier=="com.stablyai.orca",
+func orcaWindow(_ app: NSRunningApplication?) -> NSRect? {
+    guard let app, app.bundleIdentifier=="com.stablyai.orca",
           let screen=NSScreen.screens.first,
           let list=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],0) as? [[String:Any]] else {return nil}
-    for w in list where w["kCGWindowOwnerPID"] as? Int32 == front.processIdentifier && w["kCGWindowLayer"] as? Int == 0 {
+    for w in list where w["kCGWindowOwnerPID"] as? Int32 == app.processIdentifier && w["kCGWindowLayer"] as? Int == 0 {
         guard let b=w["kCGWindowBounds"] as? [String:CGFloat],
               let x=b["X"],let y=b["Y"],let h=b["Height"],let size=b["Width"],
               h>220,size>430 else {continue}
@@ -447,17 +448,23 @@ func currentHost() -> NSRect? {
     }
     return nil
 }
+func backgroundHost() -> NSRect? {
+    if !host.isEmpty && NSScreen.screens.contains(where:{$0.visibleFrame.intersects(host)}) {return host}
+    // After a reload there is no previous frame yet. Keep the pets on Orca's display
+    // without activating the app or treating it as foreground for notifications.
+    let orca=NSRunningApplication.runningApplications(withBundleIdentifier:"com.stablyai.orca").first
+    return orcaWindow(orca) ?? NSScreen.main?.visibleFrame
+}
 var quotaQueue=[(Task,String)]()
 var visible=false
 func follow() {
     if Date().timeIntervalSince(lastMessage)>45 {exit(0)}
-    let foreground=currentHost()
+    let foreground=orcaWindow(NSWorkspace.shared.frontmostApplication)
     if lastFront != (foreground != nil) {
         lastFront=foreground != nil
         emit(foreground==nil ? "front 0":"front 1")
     }
-    let previous = !host.isEmpty && NSScreen.screens.contains(where:{$0.visibleFrame.intersects(host)}) ? host : NSScreen.main?.visibleFrame
-    let rect = foreground ?? (board?.stayVisible==true ? previous : nil)
+    let rect = foreground ?? (board?.stayVisible==true ? backgroundHost() : nil)
     guard let rect, let data=board else {
         if visible {
             bubble.hide()
@@ -508,7 +515,7 @@ enum AgentTeam {
             while let line=readLine() {
                 let bytes=Data(line.utf8)
                 if let update=try? JSONDecoder().decode(Update.self,from:bytes),
-                   update.positions.count==4 && update.items.allSatisfy({names.indices.contains($0.who)}) {
+                   update.positions.count==names.count && update.items.allSatisfy({names.indices.contains($0.who)}) {
                     DispatchQueue.main.async {
                         lastMessage=Date()
                         let mode=board?.solo != update.solo

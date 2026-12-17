@@ -9,15 +9,23 @@ enum LayoutCheck {
         let side = NSRect(x: 1512, y: -300, width: 1080, height: 1600)  // 右边外接屏，比内置屏更靠下
         let host = NSRect(x: 200, y: 300, width: 900, height: 600)      // Orca 窗口
         let screens = [main, side]
-        func lands(_ name: String, _ slot: Int, _ offset: [Double], _ want: NSPoint,
-                   screens: [NSRect] = screens, host: NSRect = host) {
-            let got = Layout.origin(host: host, slot: slot, offset: offset, size: size, screens: screens)
+        func lands(_ name: String, _ fromRight: Int, _ offset: [Double], _ want: NSPoint,
+                   screens: [NSRect] = screens, host: NSRect = host, count: Int = 5) {
+            let got = Layout.origin(host: host, fromRight: fromRight, count: count, offset: offset, size: size, screens: screens)
             precondition(got == want, "\(name): got \(got), want \(want)")
         }
         // 没拖过：仍是宿主右下角那一排。
-        lands("默认单只", 0, [46, 116], NSPoint(x: 950, y: 416))
-        lands("四只最右", 3, [], NSPoint(x: 950, y: 416))
-        lands("四只最左", 0, [], NSPoint(x: 638, y: 416))
+        lands("默认单只", 0, [46, 116], NSPoint(x: 950, y: 416), count: 1)
+        lands("Claude Code 位置不变", 0, [], NSPoint(x: 950, y: 416))
+        lands("Codex 位置不变", 3, [], NSPoint(x: 638, y: 416))
+        lands("DSH 排最左", 4, [], NSPoint(x: 534, y: 416))
+        let narrow = NSRect(x: 200, y: 300, width: 450, height: 400)
+        lands("窄窗右下", 0, [], NSPoint(x: 512, y: 390), host: narrow)
+        lands("窄窗左下", 3, [], NSPoint(x: 200, y: 390), host: narrow)
+        lands("窄窗换行", 4, [], NSPoint(x: 512, y: 526), host: narrow)
+        lands("窄窗保留手动位置", 4, [-100, 40], NSPoint(x: 646, y: 340), host: narrow)
+        let short = NSRect(x: 200, y: 300, width: 440, height: 250)
+        lands("矮窗压缩间距", 4, [], NSPoint(x: 200, y: 376), host: short)
         // 拖出 Orca 窗口：偏移为负，原样落在外面。
         let right = NSRect(x: 1010, y: 400, width: 104, height: 136)
         lands("拖到窗口右侧", 0, Layout.offset(host: host, pet: right), NSPoint(x: 1010, y: 400))
@@ -48,7 +56,7 @@ enum LayoutCheck {
             for y in stride(from: -400.0, through: 1200.0, by: 53.0) {
                 let dropped = NSRect(x: x, y: y, width: 104, height: 136)
                 let at = NSPoint(x: x, y: y)
-                let shown = Layout.origin(host: host, slot: 0, offset: Layout.offset(host: host, pet: dropped), size: size, screens: screens)
+                let shown = Layout.origin(host: host, fromRight: 4, count: 5, offset: Layout.offset(host: host, pet: dropped), size: size, screens: screens)
                 let whole = screens.filter {$0.contains(dropped)}
                 if whole.count == 1 {precondition(shown == at, "moved in screen: \(dropped) -> \(shown)")}
                 else {

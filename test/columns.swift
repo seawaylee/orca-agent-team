@@ -21,18 +21,18 @@ enum Columns {
         return p.isEmpty ? "· " + t : p + " · " + t
     }
     static func main() throws {
-        let names = ["Codex", "Antigravity", "ZCode", "Claude Code"]
-        let accountW = menuWidth(names.max { menuWidth($0) < menuWidth($1) }!)
         let textW: CGFloat = 170
         let rows: [(account: String, num: String, text: String)] = [
             ("Antigravity", "12 分钟", bodyText("webapp", "Fix the drawer that fails to open after a reload")),
             ("Claude Code", "刚刚", bodyText("docs-site", "")),
             ("Codex", "3 小时", bodyText("api-gateway", "Add retry with backoff to the upstream client")),
             ("ZCode", "等你回复", bodyText("一个非常非常长的项目名称用来验证截断省略号是否正常", "短标题")),
+            ("DSH", "2 分钟", bodyText("webapp", "Check the pet animation")),
             ("Claude Code", "已停止", bodyText("x", "另一个")),
             ("Codex", "5h 20%  ·  7d 55%", bodyText("webapp", "")),
             ("Claude Code", "5h 100%  ·  7d 100%", bodyText("api-gateway", ""))
         ]
+        let accountW = rows.map { menuWidth($0.account) }.max()!
         let numW = max(menuWidth("88 分钟"), menuWidth("88 小时"), menuWidth("已稍后提醒"),
             rows.map { menuWidth($0.num) }.max() ?? 0)
         let full = menuWidth(" "), hair = menuWidth("\u{200A}"), gap = 2 * full
@@ -66,7 +66,7 @@ enum Columns {
         NSColor(white: 0.16, alpha: 1).setFill(); NSRect(x: 0, y: 0, width: W, height: H).fill()
         for (n, row) in rows.enumerated() {
             if n == 2 { NSColor.controlAccentColor.setFill(); NSRect(x: 4, y: H - 26 * (n + 1) - 4, width: W - 8, height: 26).fill() }
-            let color: NSColor = n == 2 ? .white : NSColor.labelColor
+            let color: NSColor = n == 2 ? .white : NSColor(white: 0.92, alpha: 1)
             NSAttributedString(string: "▪", attributes: [.font: menuFont, .foregroundColor: color]).draw(at: NSPoint(x: 10, y: CGFloat(H - 26 * (n + 1) + 2)))
             let (a, b, c) = build(row)
             let line = NSMutableAttributedString(attributedString: (a + b + c).attributed)

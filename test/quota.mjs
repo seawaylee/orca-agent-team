@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {account,remaining,thresholds} from '../src/quota.ts'
+import {index} from '../src/sessions.ts'
 test('实际启动账号优先，不串默认账号',()=>{
   assert.equal(account('/a/codex-accounts/abc/home','codex','/demo'),'abc')
   assert.equal(account('/demo/.codex','codex','/demo'),'default')
@@ -33,8 +34,8 @@ test('额度按账号出一行，同一账号的多个会话不重复',async()=>
     'local|zcode|default|session':{windowMinutes:300,points:[point]},
     'local|zcode|default|weekly':{windowMinutes:10080,points:[point]}}}))
   const {Quotas}=await import('../src/quota.ts')
-  const row=(id,agent)=>({id,who:['codex','antigravity','zcode','claude'].indexOf(agent),agent,host:'local',chat:undefined,terminal:null,state:'working',project:'p'+id})
+  const row=(id,agent)=>({id,who:index(agent),agent,host:'local',chat:undefined,terminal:null,state:'working',project:'p'+id})
   // 三个 ZCode 会话分属不同项目，额度相同，只能出账号的第一行。
-  const readings=await new Quotas().read([row(1,'zcode'),row(2,'zcode'),row(3,'zcode')],{},[0])
+  const readings=await new Quotas().read([row(4,'dsh'),row(1,'zcode'),row(2,'zcode'),row(3,'zcode')],{},[0])
   assert.deepEqual(readings.map(r=>[r.id,r.account]),[[1,'默认账号']])
 })

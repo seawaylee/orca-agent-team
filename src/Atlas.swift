@@ -40,6 +40,12 @@ enum Motion: UInt32, CaseIterable {
 }
 
 struct Atlas {
+    // The array index is the persisted provider slot in sessions.ts and the Metal model ID.
+    // Keep the existing pets in place by adding the whale to the left of the row.
+    static let models: [(name: String, phase: Int, fromRight: Int)] = [
+        ("Codex", 0, 3), ("Antigravity", 9, 2), ("ZCode", 19, 1),
+        ("Claude Code", 28, 0), ("DSH", 38, 4)
+    ]
     static let pixels = 208
     static let stride = pixels * pixels * 4
     let motion: Motion

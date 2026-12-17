@@ -16,10 +16,7 @@ if [ ! -x "$binary" ]; then
 fi
 mkdir -p "$atlas"
 # A separate process releases all GPU resources before the floating windows open.
-if [ ! -f "$atlas/ready" ] || [ "$(find "$atlas" -name '*.lzfse' -size +0c | wc -l)" -ne 28 ]; then
-  "$binary" --bake "$src/Toys.metal" "$atlas"
-  touch "$atlas/ready"
-fi
+"$binary" --bake "$src/Toys.metal" "$atlas"
 if [ "${1:-}" = --prepare ]; then
   echo "$atlas"
   exit 0
