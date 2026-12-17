@@ -1,0 +1,110 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-team",
+  "name": "Agent Team",
+  "description": "一只宠物轮流显示各会话进度，等你回复或任务结束时提醒。点角色回对话，点名牌看列表。",
+  "version": "0.5.0",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      }
+    ],
+    "commands": [
+      {
+        "id": "agent-team.toggle",
+        "title": "Agent Team：显示或隐藏宠物",
+        "when": "global"
+      },
+      {
+        "id": "agent-team.reset",
+        "title": "Agent Team：一键重新排队",
+        "when": "global"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "team",
+        "icon": "bot",
+        "text": "Team",
+        "tooltip": "显示或隐藏宠物",
+        "command": "agent-team.toggle"
+      }
+    ],
+    "settings": [
+      {
+        "key": "singlePet",
+        "type": "boolean",
+        "default": true,
+        "title": "只显示一只宠物",
+        "description": "多个会话同时工作时轮流显示。关闭后四个角色分别显示。"
+      },
+      {
+        "key": "rotationSeconds",
+        "type": "integer",
+        "default": 6,
+        "minimum": 3,
+        "maximum": 60,
+        "title": "会话轮换间隔（秒）",
+        "description": "鼠标靠近时暂停。等待确认与新结果优先提醒。"
+      },
+      {
+        "key": "backgroundAlerts",
+        "type": "boolean",
+        "default": true,
+        "title": "离开 Orca 后发送桌面提醒",
+        "description": "只显示项目、角色和状态。隐藏宠物时暂停提醒。"
+      },
+      {
+        "key": "stayVisible",
+        "type": "boolean",
+        "default": true,
+        "title": "切到其他应用时保留宠物",
+        "description": "保持悬浮，点击会话才切回 Orca。"
+      },
+      {
+        "key": "quotaAlerts",
+        "type": "boolean",
+        "default": true,
+        "title": "账号额度提醒",
+        "description": "5 小时和 7 天剩余额度合并提醒，每个窗口每档一次。"
+      },
+      {
+        "key": "remainingLevels",
+        "type": "string",
+        "default": "20,10,5",
+        "title": "剩余额度提醒百分比",
+        "description": "多个百分比用逗号分隔。用尽时也会提醒。"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
